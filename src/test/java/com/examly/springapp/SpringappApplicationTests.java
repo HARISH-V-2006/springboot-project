@@ -8,13 +8,18 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 
+import javax.sql.DataSource;
+
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
@@ -24,10 +29,26 @@ import org.springframework.http.MediaType;
 
 
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-only")
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class SpringappApplicationTests {
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class DisposableMySqlConfiguration {
+        @Bean
+        DataSource dataSource() {
+            String url = System.getenv("LIBRARY_TEST_JDBC_URL");
+            String username = System.getenv("LIBRARY_TEST_DB_USERNAME");
+            String password = System.getenv("LIBRARY_TEST_DB_PASSWORD");
+            if (url == null || !url.matches("jdbc:mysql://127\\.0\\.0\\.1:[1-9][0-9]{0,4}/library_test_[0-9a-f]{32}")
+                    || username == null || !username.matches("test_[0-9a-f]{24}")
+                    || password == null || !password.matches("[0-9a-f]{32}")) {
+                throw new IllegalStateException("Run scripts/verify-mysql.ps1 to provision the disposable MySQL database.");
+            }
+            return DataSourceBuilder.create().url(url).username(username).password(password).build();
+        }
+    }
 
 //DAY 3 
 @Autowired
@@ -924,7 +945,7 @@ class SpringappApplicationTests {
             @Order(67)
             public void Day10_testAddMember() throws Exception {
             
-                String requestBody = "{ \"name\": \"Ravi Kumar\", \"phone\": \"9876543210\", \"email\": \"ravi@gmail.com\" }";
+                String requestBody = "{ \"name\": \"Ravi Kumar\", \"phone\": \"2025550101\", \"email\": \"ravi.kumar@example.test\" }";
             
                 mockMvc.perform(MockMvcRequestBuilders.post("/api/members")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -932,8 +953,8 @@ class SpringappApplicationTests {
                         .accept(MediaType.APPLICATION_JSON))
                         .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.name").value("Ravi Kumar"))
-                        .andExpect(jsonPath("$.phone").value("9876543210"))
-                        .andExpect(jsonPath("$.email").value("ravi@gmail.com"))
+                        .andExpect(jsonPath("$.phone").value("2025550101"))
+                        .andExpect(jsonPath("$.email").value("ravi.kumar@example.test"))
                         .andReturn();
             }
             
@@ -966,7 +987,7 @@ class SpringappApplicationTests {
             @Order(70)
             public void Day10_testUpdateMember() throws Exception {
             
-                String requestBody = "{ \"name\": \"Ravi Sharma\", \"phone\": \"9123456789\", \"email\": \"ravi@library.com\" }";
+                String requestBody = "{ \"name\": \"Ravi Sharma\", \"phone\": \"2025550102\", \"email\": \"ravi.sharma@example.test\" }";
             
                 mockMvc.perform(MockMvcRequestBuilders.put("/api/members/1")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -974,8 +995,8 @@ class SpringappApplicationTests {
                         .accept(MediaType.APPLICATION_JSON))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.name").value("Ravi Sharma"))
-                        .andExpect(jsonPath("$.phone").value("9123456789"))
-                        .andExpect(jsonPath("$.email").value("ravi@library.com"))
+                        .andExpect(jsonPath("$.phone").value("2025550102"))
+                        .andExpect(jsonPath("$.email").value("ravi.sharma@example.test"))
                         .andReturn();
             }
             
@@ -984,11 +1005,11 @@ class SpringappApplicationTests {
             @Order(71)
             public void Day11_testGetMembersByPhone() throws Exception {
             
-                mockMvc.perform(MockMvcRequestBuilders.get("/api/members/phone/9123456789")
+                mockMvc.perform(MockMvcRequestBuilders.get("/api/members/phone/2025550102")
                         .accept(MediaType.APPLICATION_JSON))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$[0].name").value("Ravi Sharma"))
-                        .andExpect(jsonPath("$[0].phone").value("9123456789"))
+                        .andExpect(jsonPath("$[0].phone").value("2025550102"))
                         .andReturn();
             }
             
@@ -1009,10 +1030,10 @@ class SpringappApplicationTests {
             @Order(73)
             public void Day12_testGetMemberByEmail() throws Exception {
             
-                mockMvc.perform(MockMvcRequestBuilders.get("/api/members/email/ravi@library.com")
+                mockMvc.perform(MockMvcRequestBuilders.get("/api/members/email/ravi.sharma@example.test")
                         .accept(MediaType.APPLICATION_JSON))
                         .andExpect(status().isOk())
-                        .andExpect(jsonPath("$[0].email").value("ravi@library.com"))
+                        .andExpect(jsonPath("$[0].email").value("ravi.sharma@example.test"))
                         .andReturn();
             }
             
@@ -1020,10 +1041,10 @@ class SpringappApplicationTests {
             @Order(74)
             public void Day12_testGetMemberByPhone_NotFound() throws Exception {
             
-                mockMvc.perform(MockMvcRequestBuilders.get("/api/members/phone/9999999999")
+                mockMvc.perform(MockMvcRequestBuilders.get("/api/members/phone/2025550199")
                         .accept(MediaType.APPLICATION_JSON))
                         .andExpect(status().isNoContent())
-                        .andExpect(content().string("No member found with phone: 9999999999"));
+                        .andExpect(content().string("No member found with phone: 2025550199"));
             }
             
 
